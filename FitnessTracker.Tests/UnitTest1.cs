@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using Moq;
 using NUnit.Framework;
@@ -19,18 +19,18 @@ namespace FitnessTracker.Tests
             _mockHistoryExporter = new Mock<IHistoryExporter>();
         }
 
-        //Тест расчета ИМТ и  нормы калорий
+        //РўРµСЃС‚ СЂР°СЃС‡РµС‚Р° РРњРў Рё  РЅРѕСЂРјС‹ РєР°Р»РѕСЂРёР№
         [Test]
         public void Test1()
         {
 
             var user = new UserProfile
             {
-                Gender = "М",
+                Gender = "Рњ",
                 BirthDate = DateTime.Today.AddYears(-25),
                 HeightCm = 180,
                 CurrentWeight = 80,
-                Goal = "Похудение",
+                Goal = "РџРѕС…СѓРґРµРЅРёРµ",
                 WorkoutsPerWeek = 3
             };
 
@@ -39,48 +39,48 @@ namespace FitnessTracker.Tests
             int calories = user.CalculateCalories();
 
             Assert.That(bmi, Is.EqualTo(24.7));
-            Assert.That(category, Is.EqualTo("Норма"));
+            Assert.That(category, Is.EqualTo("РќРѕСЂРјР°"));
             Assert.That(calories, Is.EqualTo(2378));
         }
 
-        //Тест создания упражнений, выбора единиц измерения и расчёта объёма нагрузки
+        //РўРµСЃС‚ СЃРѕР·РґР°РЅРёСЏ СѓРїСЂР°Р¶РЅРµРЅРёР№, РІС‹Р±РѕСЂР° РµРґРёРЅРёС† РёР·РјРµСЂРµРЅРёСЏ Рё СЂР°СЃС‡С‘С‚Р° РѕР±СЉС‘РјР° РЅР°РіСЂСѓР·РєРё
         [Test]
         public void Test2()
         {
 
-            Exercise benchPress = ExerciseCreator.CreateFromDb(1, "Жим штанги лежа", "Силовое", "Вес");
-            Exercise running = ExerciseCreator.CreateFromDb(2, "Бег на улице", "Кардио", "Дистанция");
+            Exercise benchPress = ExerciseCreator.CreateFromDb(1, "Р–РёРј С€С‚Р°РЅРіРё Р»РµР¶Р°", "РЎРёР»РѕРІРѕРµ", "Р’РµСЃ");
+            Exercise running = ExerciseCreator.CreateFromDb(2, "Р‘РµРі РЅР° СѓР»РёС†Рµ", "РљР°СЂРґРёРѕ", "Р”РёСЃС‚Р°РЅС†РёСЏ");
 
             Assert.That(benchPress, Is.InstanceOf<StrengthExercise>());
-            Assert.That(benchPress.LoadType.UnitLabel, Is.EqualTo("Вес (кг):"));
+            Assert.That(benchPress.LoadType.UnitLabel, Is.EqualTo("Р’РµСЃ (РєРі):"));
             Assert.That(benchPress.LoadType.CalculateVolume(10, 60), Is.EqualTo(600));
 
             Assert.That(running, Is.InstanceOf<CardioExercise>());
-            Assert.That(running.LoadType.UnitLabel, Is.EqualTo("Дистанция (км):"));
+            Assert.That(running.LoadType.UnitLabel, Is.EqualTo("Р”РёСЃС‚Р°РЅС†РёСЏ (РєРј):"));
             Assert.That(running.LoadType.CalculateVolume(1, 5.5), Is.EqualTo(5.5));
         }
 
-        //Тест сборки объекта тренировки
+        //РўРµСЃС‚ СЃР±РѕСЂРєРё РѕР±СЉРµРєС‚Р° С‚СЂРµРЅРёСЂРѕРІРєРё
         [Test]
         public void Test3()
         {
             var builder = new WorkoutBuilder();
-            var exercise = ExerciseCreator.CreateFromDb(1, "Приседания со штангой", "Силовое", "Вес");
+            var exercise = ExerciseCreator.CreateFromDb(1, "РџСЂРёСЃРµРґР°РЅРёСЏ СЃРѕ С€С‚Р°РЅРіРѕР№", "РЎРёР»РѕРІРѕРµ", "Р’РµСЃ");
             builder.SetUser(1);
             builder.SetDate(DateTime.Today);
             builder.SetDuration(60);
-            builder.SetFeeling("Отличное");
+            builder.SetFeeling("РћС‚Р»РёС‡РЅРѕРµ");
             builder.AddSet(new WorkoutSet(exercise, 12, 80));
 
             Workout workout = builder.Build();
 
             Assert.That(workout.DurationMinutes, Is.EqualTo(60));
-            Assert.That(workout.FeelingRating, Is.EqualTo("Отличное"));
+            Assert.That(workout.FeelingRating, Is.EqualTo("РћС‚Р»РёС‡РЅРѕРµ"));
             Assert.That(workout.Sets.Count, Is.EqualTo(1));
             Assert.That(builder.CurrentSets.Count, Is.EqualTo(0));
         }
 
-        //Тест-проверка исключения
+        //РўРµСЃС‚-РїСЂРѕРІРµСЂРєР° РёСЃРєР»СЋС‡РµРЅРёСЏ
         [Test]
         public void Test4()
         {
@@ -88,31 +88,31 @@ namespace FitnessTracker.Tests
             builder.SetUser(1);
             builder.SetDate(DateTime.Today);
             builder.SetDuration(45);
-            builder.SetFeeling("Нормальное");
+            builder.SetFeeling("РќРѕСЂРјР°Р»СЊРЅРѕРµ");
 
             var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
-            Assert.That(ex!.Message, Is.EqualTo("Добавьте хотя бы одно упражнение в тренировку!"));
+            Assert.That(ex!.Message, Is.EqualTo("Р”РѕР±Р°РІСЊС‚Рµ С…РѕС‚СЏ Р±С‹ РѕРґРЅРѕ СѓРїСЂР°Р¶РЅРµРЅРёРµ РІ С‚СЂРµРЅРёСЂРѕРІРєСѓ!"));
         }
 
-        //Тест выборки подходов одного упражнения из разных тренировок
+        //РўРµСЃС‚ РІС‹Р±РѕСЂРєРё РїРѕРґС…РѕРґРѕРІ РѕРґРЅРѕРіРѕ СѓРїСЂР°Р¶РЅРµРЅРёСЏ РёР· СЂР°Р·РЅС‹С… С‚СЂРµРЅРёСЂРѕРІРѕРє
         [Test]
         public void Test5()
         {
-            var bench = ExerciseCreator.CreateFromDb(1, "Жим штанги лежа", "Силовое", "Вес");
-            var squat = ExerciseCreator.CreateFromDb(2, "Приседания со штангой", "Силовое", "Вес");
+            var bench = ExerciseCreator.CreateFromDb(1, "Р–РёРј С€С‚Р°РЅРіРё Р»РµР¶Р°", "РЎРёР»РѕРІРѕРµ", "Р’РµСЃ");
+            var squat = ExerciseCreator.CreateFromDb(2, "РџСЂРёСЃРµРґР°РЅРёСЏ СЃРѕ С€С‚Р°РЅРіРѕР№", "РЎРёР»РѕРІРѕРµ", "Р’РµСЃ");
 
             var b1 = new WorkoutBuilder();
-            b1.SetUser(1); b1.SetDate(DateTime.Today.AddDays(-2)); b1.SetDuration(50); b1.SetFeeling("Нормальное");
+            b1.SetUser(1); b1.SetDate(DateTime.Today.AddDays(-2)); b1.SetDuration(50); b1.SetFeeling("РќРѕСЂРјР°Р»СЊРЅРѕРµ");
             b1.AddSet(new WorkoutSet(bench, 10, 50));
             b1.AddSet(new WorkoutSet(squat, 10, 70));
 
             var b2 = new WorkoutBuilder();
-            b2.SetUser(1); b2.SetDate(DateTime.Today); b2.SetDuration(60); b2.SetFeeling("Отличное");
+            b2.SetUser(1); b2.SetDate(DateTime.Today); b2.SetDuration(60); b2.SetFeeling("РћС‚Р»РёС‡РЅРѕРµ");
             b2.AddSet(new WorkoutSet(bench, 10, 65));
 
             var workouts = new List<Workout> { b1.Build(), b2.Build() };
 
-            var collection = new ExerciseHistoryCollection(workouts, "Жим штанги лежа");
+            var collection = new ExerciseHistoryCollection(workouts, "Р–РёРј С€С‚Р°РЅРіРё Р»РµР¶Р°");
             var result = new List<WorkoutSet>();
             foreach (var set in collection)
             {
@@ -125,17 +125,17 @@ namespace FitnessTracker.Tests
         }
 
 
-        //Тест расчёта прогресса в упражнениях и выдачи предупреждения
+        //РўРµСЃС‚ СЂР°СЃС‡С‘С‚Р° РїСЂРѕРіСЂРµСЃСЃР° РІ СѓРїСЂР°Р¶РЅРµРЅРёСЏС… Рё РІС‹РґР°С‡Рё РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёСЏ
         [Test]
         public void Test6()
         {
-            var bench = ExerciseCreator.CreateFromDb(1, "Жим штанги лежа", "Силовое", "Вес");
+            var bench = ExerciseCreator.CreateFromDb(1, "Р–РёРј С€С‚Р°РЅРіРё Р»РµР¶Р°", "РЎРёР»РѕРІРѕРµ", "Р’РµСЃ");
             var b1 = new WorkoutBuilder();
-            b1.SetUser(1); b1.SetDate(DateTime.Today.AddDays(-5)); b1.SetDuration(45); b1.SetFeeling("Нормальное");
+            b1.SetUser(1); b1.SetDate(DateTime.Today.AddDays(-5)); b1.SetDuration(45); b1.SetFeeling("РќРѕСЂРјР°Р»СЊРЅРѕРµ");
             b1.AddSet(new WorkoutSet(bench, 8, 50));
 
             var b2 = new WorkoutBuilder();
-            b2.SetUser(1); b2.SetDate(DateTime.Today); b2.SetDuration(75); b2.SetFeeling("Плохое");
+            b2.SetUser(1); b2.SetDate(DateTime.Today); b2.SetDuration(75); b2.SetFeeling("РџР»РѕС…РѕРµ");
             b2.AddSet(new WorkoutSet(bench, 8, 60));
 
             var w1 = b1.Build();
@@ -148,11 +148,11 @@ namespace FitnessTracker.Tests
             string progressReport = strategy.Analyze(new UserProfile(), new List<Workout> { w1, w2 }, new List<WeightRecord>());
             string advice = chain.Handle(w2, new UserProfile(), new List<Workout> { w1 });
 
-            Assert.That(progressReport, Does.Contain("Прогресс (+10 кг)"));
-            Assert.That(advice, Does.Contain("долгая тренировка при плохом самочувствии"));
+            Assert.That(progressReport, Does.Contain("РџСЂРѕРіСЂРµСЃСЃ (+10 РєРі)"));
+            Assert.That(advice, Does.Contain("РґРѕР»РіР°СЏ С‚СЂРµРЅРёСЂРѕРІРєР° РїСЂРё РїР»РѕС…РѕРј СЃР°РјРѕС‡СѓРІСЃС‚РІРёРё"));
         }
 
-        //Тест вызова отчёта статистики и экспорта истории с помощью мок-объектов
+        //РўРµСЃС‚ РІС‹Р·РѕРІР° РѕС‚С‡С‘С‚Р° СЃС‚Р°С‚РёСЃС‚РёРєРё Рё СЌРєСЃРїРѕСЂС‚Р° РёСЃС‚РѕСЂРёРё СЃ РїРѕРјРѕС‰СЊСЋ РјРѕРє-РѕР±СЉРµРєС‚РѕРІ
         [Test]
         public void Test7()
         {
@@ -162,12 +162,12 @@ namespace FitnessTracker.Tests
 
             _mockStatsService
                 .Setup(s => s.GetReport(0, user, workouts, weights))
-                .Returns("Отчет о прогрессе (из мока)");
+                .Returns("РћС‚С‡РµС‚ Рѕ РїСЂРѕРіСЂРµСЃСЃРµ (РёР· РјРѕРєР°)");
 
             string report = _mockStatsService.Object.GetReport(0, user, workouts, weights);
             _mockHistoryExporter.Object.Export(workouts, user);
 
-            Assert.That(report, Is.EqualTo("Отчет о прогрессе (из мока)"));
+            Assert.That(report, Is.EqualTo("РћС‚С‡РµС‚ Рѕ РїСЂРѕРіСЂРµСЃСЃРµ (РёР· РјРѕРєР°)"));
             _mockStatsService.Verify(s => s.GetReport(0, user, workouts, weights), Times.Once);
             _mockHistoryExporter.Verify(e => e.Export(workouts, user), Times.Once);
         }
