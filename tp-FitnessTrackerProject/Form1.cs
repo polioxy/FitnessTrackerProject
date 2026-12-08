@@ -1283,6 +1283,34 @@ namespace tp_FitnessTrackerProject
                 .WithMany(w => w.Sets)
                 .HasForeignKey(ws => ws.WorkoutId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ExerciseEntity>().HasData(
+                new ExerciseEntity { Id = 1, Name = "Жим штанги лежа", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 2, Name = "Жим гантелей на наклонной скамье", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 3, Name = "Тяга верхнего блока", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 4, Name = "Тяга штанги в наклоне", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 5, Name = "Становая тяга", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 6, Name = "Жим гантелей сидя", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 7, Name = "Махи гантелями в стороны", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 8, Name = "Подъем штанги на бицепс", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 9, Name = "Французский жим на трицепс", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 10, Name = "Приседания со штангой", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 11, Name = "Жим ногами в тренажере", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 12, Name = "Выпады с гантелями", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 13, Name = "Ягодичный мостик", ExerciseType = "Силовое", LoadType = "Вес" },
+                new ExerciseEntity { Id = 14, Name = "Отжимания от пола", ExerciseType = "Силовое", LoadType = "Повторения" },
+                new ExerciseEntity { Id = 15, Name = "Подтягивания на турнике", ExerciseType = "Силовое", LoadType = "Повторения" },
+                new ExerciseEntity { Id = 16, Name = "Отжимания на брусьях", ExerciseType = "Силовое", LoadType = "Повторения" },
+                new ExerciseEntity { Id = 17, Name = "Скручивания на пресс", ExerciseType = "Силовое", LoadType = "Повторения" },
+                new ExerciseEntity { Id = 18, Name = "Планка", ExerciseType = "Силовое", LoadType = "Время" },
+                new ExerciseEntity { Id = 19, Name = "Беговая дорожка", ExerciseType = "Кардио", LoadType = "Дистанция" },
+                new ExerciseEntity { Id = 20, Name = "Бег на улице", ExerciseType = "Кардио", LoadType = "Дистанция" },
+                new ExerciseEntity { Id = 21, Name = "Велосипед", ExerciseType = "Кардио", LoadType = "Дистанция" },
+                new ExerciseEntity { Id = 22, Name = "Плавание в бассейне", ExerciseType = "Кардио", LoadType = "Дистанция" },
+                new ExerciseEntity { Id = 23, Name = "Эллиптический тренажер", ExerciseType = "Кардио", LoadType = "Время" },
+                new ExerciseEntity { Id = 24, Name = "Прыжки на скакалке", ExerciseType = "Кардио", LoadType = "Время" },
+                new ExerciseEntity { Id = 25, Name = "Гребной тренажер", ExerciseType = "Кардио", LoadType = "Время" }
+            );
         }
     }
 
@@ -1294,6 +1322,7 @@ namespace tp_FitnessTrackerProject
         {
             using (var db = new FitnessDbContext())
             {
+                db.Database.EnsureCreated();
                 var entity = db.Users.FirstOrDefault(u => u.Login == login);
                 if (entity != null)
                 {
