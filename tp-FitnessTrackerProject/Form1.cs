@@ -7,12 +7,14 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 namespace tp_FitnessTrackerProject
 {
     public partial class FitnessTracker : Form
     {
-        private readonly DatabaseRepository _db = new DatabaseRepository();
+        public bool ShowPopups { get; set; } = true;
+        private readonly IFitnessRepository _db;
         private readonly WorkoutBuilder _workoutBuilder = new WorkoutBuilder();
         private readonly IStatisticsService _statisticsProxy = new StatisticsProxy();
         private readonly IHistoryExporter _historyExporter = new TxtHistoryAdapter(AppConfig.GetInstance().ExportFilePath);
@@ -21,8 +23,9 @@ namespace tp_FitnessTrackerProject
         private List<Exercise> _allExercises = new List<Exercise>();
         private WorkoutNotificationHandler _notificationChain = null!;
 
-        public FitnessTracker()
+        public FitnessTracker(IFitnessRepository repository)
         {
+            _db = repository;
             InitializeComponent();
             InitializeUiDefaults();
             BindEvents();
@@ -121,12 +124,14 @@ namespace tp_FitnessTrackerProject
 
                 if (isNew)
                 {
-                    MessageBox.Show($"Создан новый аккаунт '{login}'! Заполните все поля профиля.", "Регистрация", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (ShowPopups)
+                        MessageBox.Show($"Создан новый аккаунт '{login}'! Заполните все поля профиля.", "Регистрация", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
                     LoadProfile(user);
-                    MessageBox.Show($"С возвращением, {login}!", "Вход выполнен", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (ShowPopups)
+                        MessageBox.Show($"С возвращением, {login}!", "Вход выполнен", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -334,6 +339,7 @@ namespace tp_FitnessTrackerProject
                 Workout newWorkout = _workoutBuilder.Build();
 
                 _db.SaveWorkout(newWorkout);
+                _workoutBuilder.Reset();
                 _statisticsProxy.InvalidateCache();
                 RefreshSetsList();
 
@@ -795,9 +801,12 @@ namespace tp_FitnessTrackerProject
                 Sets = new List<WorkoutSet>(_workout.Sets)
             };
 
+            return result;
+        }
+        public void Reset()
+        {
             _workout.Sets.Clear();
             _workout.FeelingRating = string.Empty;
-            return result;
         }
     }
 
@@ -1113,9 +1122,10 @@ namespace tp_FitnessTrackerProject
 
     public class StatisticsProxy : IStatisticsService
     {
-        private readonly RealStatisticsService _realService = new RealStatisticsService();
+        private readonly IStatisticsService _realService;
         private readonly Dictionary<int, string> _cache = new Dictionary<int, string>();
-
+        public StatisticsProxy() : this(new RealStatisticsService()) { }
+        public StatisticsProxy(IStatisticsService realService) { _realService = realService; }
         public string GetReport(int strategyIndex, UserProfile user, List<Workout> workouts, List<WeightRecord> weightHistory)
         {
             if (_cache.TryGetValue(strategyIndex, out string? cachedResult))
@@ -1265,6 +1275,9 @@ namespace tp_FitnessTrackerProject
     //Контекст БД
     public class FitnessDbContext : DbContext
     {
+        private readonly string _connectionString;
+        public FitnessDbContext() : this(AppConfig.GetInstance().ConnectionString) { }
+        public FitnessDbContext(string connectionString) { _connectionString = connectionString; }
         public DbSet<UserEntity> Users { get; set; }
         public DbSet<WeightHistoryEntity> WeightHistory { get; set; }
         public DbSet<ExerciseEntity> Exercises { get; set; }
@@ -1273,7 +1286,7 @@ namespace tp_FitnessTrackerProject
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseSqlServer(AppConfig.GetInstance().ConnectionString);
+            optionsBuilder.UseSqlServer(_connectionString);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -1314,19 +1327,64 @@ namespace tp_FitnessTrackerProject
         }
     }
 
+    public static class PasswordHasher
+    {
+        private const int SaltSize = 16;
+        private const int HashSize = 32;
+        private const int Iterations = 100_000;
+
+        public static string Hash(string password)
+        {
+            byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+            byte[] hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, HashSize);
+            return $"{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
+        }
+
+        public static bool Verify(string password, string stored)
+        {
+            var parts = stored.Split('.');
+            if (parts.Length != 2) return false;
+            try
+            {
+                byte[] salt = Convert.FromBase64String(parts[0]);
+                byte[] expected = Convert.FromBase64String(parts[1]);
+                byte[] actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+    }
+
+    //
+    public interface IFitnessRepository
+    {
+        (UserProfile? User, bool IsNewUser, string ErrorMessage) LoginOrRegister(string login, string password);
+        void SaveUserProfile(UserProfile user);
+        List<Exercise> GetAllExercises();
+        void SaveWorkout(Workout workout);
+        List<Workout> GetUserWorkouts(int userId, List<Exercise> allExercises);
+        List<WeightRecord> GetWeightHistory(int userId);
+        void ResetUserData(int userId);
+    }
 
     //Репозиторий базы данных 
-    public class DatabaseRepository
+    public class DatabaseRepository : IFitnessRepository
     {
+        private readonly string _connectionString;
+        public DatabaseRepository() : this(AppConfig.GetInstance().ConnectionString) { }
+        public DatabaseRepository(string connectionString) { _connectionString = connectionString; }
         public (UserProfile? User, bool IsNewUser, string ErrorMessage) LoginOrRegister(string login, string password)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 db.Database.EnsureCreated();
                 var entity = db.Users.FirstOrDefault(u => u.Login == login);
                 if (entity != null)
                 {
-                    if (entity.Password != password)
+                    if (!PasswordHasher.Verify(password, entity.Password))
                         return (null, false, "Неверный пароль для этого пользователя!");
 
                     var profile = new UserProfile
@@ -1345,7 +1403,7 @@ namespace tp_FitnessTrackerProject
                     return (profile, false, string.Empty);
                 }
 
-                var newUser = new UserEntity { Login = login, Password = password };
+                var newUser = new UserEntity { Login = login, Password = PasswordHasher.Hash(password) };
                 db.Users.Add(newUser);
                 db.SaveChanges();
 
@@ -1355,7 +1413,7 @@ namespace tp_FitnessTrackerProject
 
         public void SaveUserProfile(UserProfile user)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 var entity = db.Users.FirstOrDefault(u => u.Id == user.Id);
                 if (entity != null)
@@ -1386,7 +1444,7 @@ namespace tp_FitnessTrackerProject
 
         public List<Exercise> GetAllExercises()
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 return db.Exercises
                     .OrderBy(e => e.Id)
@@ -1398,7 +1456,7 @@ namespace tp_FitnessTrackerProject
 
         public void SaveWorkout(Workout workout)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 var workoutEntity = new WorkoutEntity
                 {
@@ -1421,7 +1479,7 @@ namespace tp_FitnessTrackerProject
 
         public List<Workout> GetUserWorkouts(int userId, List<Exercise> allExercises)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 var entities = db.Workouts
                     .Include(w => w.Sets)
@@ -1461,7 +1519,7 @@ namespace tp_FitnessTrackerProject
 
         public List<WeightRecord> GetWeightHistory(int userId)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 return db.WeightHistory
                     .Where(wh => wh.UserId == userId)
@@ -1473,7 +1531,7 @@ namespace tp_FitnessTrackerProject
 
         public void ResetUserData(int userId)
         {
-            using (var db = new FitnessDbContext())
+            using (var db = new FitnessDbContext(_connectionString))
             {
                 var userWorkouts = db.Workouts.Where(w => w.UserId == userId);
                 db.Workouts.RemoveRange(userWorkouts);
