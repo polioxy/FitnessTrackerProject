@@ -77,6 +77,8 @@ namespace FitnessTracker.Tests
             Assert.That(workout.DurationMinutes, Is.EqualTo(60));
             Assert.That(workout.FeelingRating, Is.EqualTo("Отличное"));
             Assert.That(workout.Sets.Count, Is.EqualTo(1));
+            Assert.That(builder.CurrentSets.Count, Is.EqualTo(1));
+            builder.Reset();
             Assert.That(builder.CurrentSets.Count, Is.EqualTo(0));
         }
 
@@ -163,13 +165,33 @@ namespace FitnessTracker.Tests
             _mockStatsService
                 .Setup(s => s.GetReport(0, user, workouts, weights))
                 .Returns("Отчет о прогрессе (из мока)");
+            var proxy = new StatisticsProxy(_mockStatsService.Object);
+            string first = proxy.GetReport(0, user, workouts, weights);
+            string second = proxy.GetReport(0, user, workouts, weights);
 
-            string report = _mockStatsService.Object.GetReport(0, user, workouts, weights);
-            _mockHistoryExporter.Object.Export(workouts, user);
-
-            Assert.That(report, Is.EqualTo("Отчет о прогрессе (из мока)"));
+            Assert.That(first, Does.Contain("Рассчитано заново"));
+            Assert.That(second, Does.Contain("Загружено из кеша"));
             _mockStatsService.Verify(s => s.GetReport(0, user, workouts, weights), Times.Once);
-            _mockHistoryExporter.Verify(e => e.Export(workouts, user), Times.Once);
+
+            proxy.InvalidateCache();
+            proxy.GetReport(0, user, workouts, weights);
+            _mockStatsService.Verify(s => s.GetReport(0, user, workouts, weights), Times.Exactly(2));
         }
+
+        //Тест хеширования пароля
+        [Test]
+        public void Test8()
+        {
+            string hash1 = PasswordHasher.Hash("12345");
+            string hash2 = PasswordHasher.Hash("12345");
+
+            Assert.That(hash1, Is.Not.EqualTo("12345"));
+            Assert.That(hash1, Is.Not.EqualTo(hash2));              
+            Assert.That(PasswordHasher.Verify("12345", hash1), Is.True);
+            Assert.That(PasswordHasher.Verify("54321", hash1), Is.False);
+            Assert.That(PasswordHasher.Verify("12345", "12345"), Is.False);
+        }
+
+
     }
 }
