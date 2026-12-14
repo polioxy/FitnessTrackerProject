@@ -189,9 +189,18 @@ namespace FitnessTracker.Tests
             Assert.That(hash1, Is.Not.EqualTo(hash2));              
             Assert.That(PasswordHasher.Verify("12345", hash1), Is.True);
             Assert.That(PasswordHasher.Verify("54321", hash1), Is.False);
-            Assert.That(PasswordHasher.Verify("12345", "12345"), Is.False);
         }
 
+        //Тест входа со старым форматом пароля
+        [Test]
+        public void Test9()
+        {
+            string stored = PasswordHasher.Hash("12345");
+            Assert.That(PasswordHasher.Check("12345", stored), Is.EqualTo(PasswordCheckResult.Valid));
+            Assert.That(PasswordHasher.Check("54321", stored), Is.EqualTo(PasswordCheckResult.Invalid));
 
+            Assert.That(PasswordHasher.Check("12345", "12345"), Is.EqualTo(PasswordCheckResult.ValidLegacy));
+            Assert.That(PasswordHasher.Check("54321", "12345"), Is.EqualTo(PasswordCheckResult.Invalid));
+        }
     }
 }
