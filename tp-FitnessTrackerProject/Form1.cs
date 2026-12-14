@@ -1327,6 +1327,7 @@ namespace tp_FitnessTrackerProject
         }
     }
 
+    public enum PasswordCheckResult { Invalid, Valid, ValidLegacy }
     public static class PasswordHasher
     {
         private const int SaltSize = 16;
@@ -1356,6 +1357,29 @@ namespace tp_FitnessTrackerProject
                 return false;
             }
         }
+        private static bool IsHashed(string stored)
+        {
+            var parts = stored.Split('.');
+            if (parts.Length != 2) return false;
+            try
+            {
+                return Convert.FromBase64String(parts[0]).Length == SaltSize
+                    && Convert.FromBase64String(parts[1]).Length == HashSize;
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+        public static PasswordCheckResult Check(string password, string stored)
+        {
+            if (IsHashed(stored))
+                return Verify(password, stored) ? PasswordCheckResult.Valid : PasswordCheckResult.Invalid;
+
+            bool same = CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(password), Encoding.UTF8.GetBytes(stored));
+            return same ? PasswordCheckResult.ValidLegacy : PasswordCheckResult.Invalid;
+        }
     }
 
     //
@@ -1384,8 +1408,14 @@ namespace tp_FitnessTrackerProject
                 var entity = db.Users.FirstOrDefault(u => u.Login == login);
                 if (entity != null)
                 {
-                    if (!PasswordHasher.Verify(password, entity.Password))
+                    var check = PasswordHasher.Check(password, entity.Password);
+                    if (check == PasswordCheckResult.Invalid)
                         return (null, false, "Неверный пароль для этого пользователя!");
+                    if (check == PasswordCheckResult.ValidLegacy)
+                    {
+                        entity.Password = PasswordHasher.Hash(password);
+                        db.SaveChanges();
+                    }
 
                     var profile = new UserProfile
                     {
